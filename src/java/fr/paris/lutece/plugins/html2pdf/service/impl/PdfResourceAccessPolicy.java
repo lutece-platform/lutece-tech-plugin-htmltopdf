@@ -58,7 +58,6 @@ import com.openhtmltopdf.extend.FSStream;
 import com.openhtmltopdf.extend.FSStreamFactory;
 import com.openhtmltopdf.outputdevice.helper.ExternalResourceType;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 
 /**
@@ -70,6 +69,7 @@ import fr.paris.lutece.portal.service.util.AppPathService;
  */
 public final class PdfResourceAccessPolicy implements BiPredicate<String, ExternalResourceType>, FSStreamFactory
 {
+    private static final Logger CLASS_LOGGER = LogManager.getLogger( );
     /** Protocols whose streams are opened through the policy (images are loaded without the access control) */
     static final String [ ] PROTOCOLS = {
             "file", "jar", "ftp", "http", "https", "netdoc", "mailto", "gopher"
@@ -123,7 +123,7 @@ public final class PdfResourceAccessPolicy implements BiPredicate<String, Extern
         catch( RuntimeException e )
         {
             // no request nor properties (batch, unit test): the site has no known http host
-            AppLogService.debug( "PDF rendering: site URL unknown", e );
+            CLASS_LOGGER.debug( "PDF rendering: site URL unknown", e );
         }
         return new PdfResourceAccessPolicy( AppPathService.getWebAppPath( ), setUrls );
     }

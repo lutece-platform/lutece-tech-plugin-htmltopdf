@@ -95,4 +95,14 @@ public class PdfResourceAccessPolicyTest
         assertFalse( policy.isAllowed( "/images/x.png" ) );
         assertFalse( policy.isAllowed( "" ) );
     }
+
+    @Test
+    public void testTheLogHoldsNeitherThePathNorTheParameters( )
+    {
+        assertEquals( "https://www.example.org", PdfResourceAccessPolicy.describe( "https://user@www.example.org/canary/x.png?name=canary#canary" ) );
+        assertEquals( "file:", PdfResourceAccessPolicy.describe( "file:///home/canary" ) );
+        assertEquals( "relative URL", PdfResourceAccessPolicy.describe( "/images/canary.png" ) );
+        assertEquals( "URL that cannot be read", PdfResourceAccessPolicy.describe( "http://canary canary" ) );
+        assertEquals( "relative URL", PdfResourceAccessPolicy.describe( null ) );
+    }
 }

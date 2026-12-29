@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.html2pdf.service.impl;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -76,6 +77,7 @@ public final class PdfResourceAccessPolicy implements BiPredicate<String, Extern
     };
 
     private static final Logger LOGGER = LogManager.getLogger( "lutece.application" );
+    private static final RepeatedErrorLog RESOURCE_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String SCHEME_DATA = "data";
     private static final String SCHEME_FILE = "file";
     private static final String SCHEME_HTTP = "http";
@@ -152,7 +154,7 @@ public final class PdfResourceAccessPolicy implements BiPredicate<String, Extern
         boolean bAllowed = isAllowed( strUri );
         if ( !bAllowed )
         {
-            LOGGER.warn( "PDF rendering: resource refused ({}): {}", type, StringUtils.abbreviate( strUri, 200 ) );
+            RESOURCE_ERRORS.warnWithoutException( "refused", "PDF rendering: resource refused (" + type + "): " + describe( strUri ) );
         }
         return bAllowed;
     }
@@ -171,6 +173,26 @@ public final class PdfResourceAccessPolicy implements BiPredicate<String, Extern
             return new UrlStream( null );
         }
         return new UrlStream( strUri );
+    }
+
+    /**
+     * Describes a resource for the log: the document may hold what a user typed, so neither its path nor its parameters are written
+     *
+     * @param strUri
+     *            the URI of the resource
+     * @return its scheme and its host, when they can be read
+     */
+    static String describe( String strUri )
+    {
+        try
+        {
+            URI uri = new URI( StringUtils.defaultString( strUri ).replaceFirst( "[?#].*$", "" ) );
+            return uri.getScheme( ) == null ? "relative URL" : uri.getScheme( ) + ":" + ( uri.getHost( ) == null ? "" : "//" + uri.getHost( ) );
+        }
+        catch( URISyntaxException e )
+        {
+            return "URL that cannot be read";
+        }
     }
 
     /**
@@ -198,7 +220,7 @@ public final class PdfResourceAccessPolicy implements BiPredicate<String, Extern
             }
             catch( IOException e )
             {
-                LOGGER.warn( "PDF rendering: resource not readable: {} ({})", StringUtils.abbreviate( _strUri, 200 ), e.getMessage( ) );
+                RESOURCE_ERRORS.warnWithoutException( "unreadable", "PDF rendering: resource not readable: " + describe( _strUri ) + " (" + e.getClass( ).getName( ) + ")", e );
                 return null;
             }
         }

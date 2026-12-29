@@ -101,7 +101,9 @@ public class PdfResourceAccessPolicyTest
     {
         assertEquals( "https://www.example.org", PdfResourceAccessPolicy.describe( "https://user@www.example.org/canary/x.png?name=canary#canary" ) );
         assertEquals( "file:", PdfResourceAccessPolicy.describe( "file:///home/canary" ) );
-        assertEquals( "relative URL", PdfResourceAccessPolicy.describe( "/images/canary.png" ) );
+        assertEquals( "relative URL /images/logo.png", PdfResourceAccessPolicy.describe( "/images/logo.png?key=canary" ) );
+        assertEquals( "relative URL", PdfResourceAccessPolicy.describe( "/images/%C3%A9canary" ) );
+        assertEquals( "other scheme", PdfResourceAccessPolicy.describe( "canary:x" ) );
         assertEquals( "URL that cannot be read", PdfResourceAccessPolicy.describe( "http://canary canary" ) );
         assertEquals( "relative URL", PdfResourceAccessPolicy.describe( null ) );
     }

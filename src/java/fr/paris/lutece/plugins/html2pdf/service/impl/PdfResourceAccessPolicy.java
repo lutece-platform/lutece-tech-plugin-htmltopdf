@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.html2pdf.service.impl;
 
+import java.util.regex.Pattern;
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.io.IOException;
 import java.io.InputStream;
@@ -78,6 +79,9 @@ public final class PdfResourceAccessPolicy implements BiPredicate<String, Extern
 
     private static final Logger LOGGER = LogManager.getLogger( "lutece.application" );
     private static final RepeatedErrorLog RESOURCE_ERRORS = new RepeatedErrorLog( LOGGER );
+    private static final String RELATIVE_URL = "relative URL";
+    private static final Pattern PATTERN_PLAIN_PATH = Pattern.compile( "[A-Za-z0-9._/-]{1,150}" );
+    private static final Set<String> LOGGED_SCHEMES = Set.of( "http", "https", "file", "data", "ftp" );
     private static final String SCHEME_DATA = "data";
     private static final String SCHEME_FILE = "file";
     private static final String SCHEME_HTTP = "http";
@@ -154,7 +158,7 @@ public final class PdfResourceAccessPolicy implements BiPredicate<String, Extern
         boolean bAllowed = isAllowed( strUri );
         if ( !bAllowed )
         {
-            RESOURCE_ERRORS.warnWithoutException( "refused", "PDF rendering: resource refused (" + type + "): " + describe( strUri ) );
+            RESOURCE_ERRORS.warnWithoutException( "refused." + describeHost( strUri ), "PDF rendering: resource refused (" + type + "): " + describe( strUri ) );
         }
         return bAllowed;
     }
@@ -176,18 +180,31 @@ public final class PdfResourceAccessPolicy implements BiPredicate<String, Extern
     }
 
     /**
-     * Describes a resource for the log: the document may hold what a user typed, so neither its path nor its parameters are written
+     * Describes a resource for the log: the document may hold what a user typed, so only the path of a resource of the site is written, when it is a plain
+     * one, and never the parameters
      *
      * @param strUri
      *            the URI of the resource
-     * @return its scheme and its host, when they can be read
+     * @return its scheme and its host, or its path when it is relative
      */
     static String describe( String strUri )
+    {
+        String strPath = StringUtils.defaultString( strUri ).replaceFirst( "[?#].*$", "" );
+        String strHost = describeHost( strUri );
+        return RELATIVE_URL.equals( strHost ) && PATTERN_PLAIN_PATH.matcher( strPath ).matches( ) ? strHost + " " + strPath : strHost;
+    }
+
+    private static String describeHost( String strUri )
     {
         try
         {
             URI uri = new URI( StringUtils.defaultString( strUri ).replaceFirst( "[?#].*$", "" ) );
-            return uri.getScheme( ) == null ? "relative URL" : uri.getScheme( ) + ":" + ( uri.getHost( ) == null ? "" : "//" + uri.getHost( ) );
+            if ( uri.getScheme( ) == null )
+            {
+                return RELATIVE_URL;
+            }
+            String strScheme = uri.getScheme( ).toLowerCase( Locale.ROOT );
+            return LOGGED_SCHEMES.contains( strScheme ) ? strScheme + ":" + ( uri.getHost( ) == null ? "" : "//" + uri.getHost( ) ) : "other scheme";
         }
         catch( URISyntaxException e )
         {
